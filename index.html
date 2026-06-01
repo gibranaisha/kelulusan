@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengumuman Kelulusan MTs Al Mu'minin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans min-h-screen flex flex-col justify-between" onload="initAplikasi()">
+
+    <header class="bg-emerald-800 text-white shadow-md p-4">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-4 text-center sm:text-left">
+                <img id="header-logo" src="https://upload.wikimedia.org/wikipedia/commons/a/a2/Logo_Kementerian_Agama_Republik_Indonesia.png" alt="Logo" class="h-16 w-auto object-contain bg-white p-1 rounded">
+                <div>
+                    <p id="header-kementerian" class="text-xs uppercase tracking-wider text-emerald-200 font-semibold">Kementerian Agama Kabupaten/Kota</p>
+                    <h1 class="text-xl font-bold">MTs Al Mu'minin</h1>
+                </div>
+            </div>
+            <div>
+                <button id="btn-admin-zone" onclick="bukaModalLogin()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded text-sm font-semibold transition">Zona Admin</button>
+                <button id="btn-admin-logout" onclick="logoutAdmin()" class="hidden bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded text-sm font-semibold transition">Logout Admin</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-4xl w-full mx-auto p-4 sm:p-6">
+        <div id="notif-error" class="hidden bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded"></div>
+        <div id="notif-sukses" class="hidden bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded"></div>
+
+        <div id="panel-admin" class="hidden bg-white rounded-lg shadow p-6 mb-8 border border-emerald-100 animate-fade-in">
+            <h2 class="text-xl font-bold text-emerald-800 mb-4 border-b pb-2">⚙️ Panel Kontrol Admin</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-4 bg-gray-50 p-4 rounded border">
+                    <h3 class="font-semibold text-gray-700">1. Atur Logo & Teks Atas</h3>
+                    <div>
+                        <label class="block text-sm text-gray-600">Nama Kementerian</label>
+                        <input type="text" id="input-kementerian" class="w-full mt-1 p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600">URL Link Logo</label>
+                        <input type="url" id="input-logo" class="w-full mt-1 p-2 border rounded">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" id="hapus-logo">
+                        <label for="hapus-logo" class="text-sm text-red-600 font-medium">Hapus Logo Utama</label>
+                    </div>
+                    <button onclick="simpanKonfigurasi()" class="w-full bg-emerald-700 text-white py-2 rounded font-semibold text-sm">Simpan Identitas</button>
+                </div>
+
+                <div class="space-y-4 bg-gray-50 p-4 rounded border">
+                    <h3 class="font-semibold text-gray-700">2. Input Data Siswa</h3>
+                    <div>
+                        <label class="block text-sm text-gray-600">NISN</label>
+                        <input type="number" id="input-nisn" class="w-full mt-1 p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600">Nama Lengkap</label>
+                        <input type="text" id="input-nama" class="w-full mt-1 p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600">Status</label>
+                        <select id="input-status" class="w-full mt-1 p-2 border rounded">
+                            <option value="LULUS">LULUS</option>
+                            <option value="TIDAK LULUS">TIDAK LULUS</option>
+                        </select>
+                    </div>
+                    <button onclick="tambahSiswa()" class="w-full bg-amber-500 text-white py-2 rounded font-semibold text-sm">Simpan Siswa</button>
+                </div>
+            </div>
+
+            <div class="mt-8">
+                <h3 class="font-semibold text-gray-700 mb-3">3. Database Terdaftar (<span id="total-siswa">0</span>)</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-emerald-800 text-white">
+                                <th class="p-3 border">NISN</th>
+                                <th class="p-3 border">Nama Lengkap</th>
+                                <th class="p-3 border">Status</th>
+                                <th class="p-3 border text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabel-siswa-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden border-t-4 border-amber-500">
+            <div class="bg-gradient-to-r from-emerald-800 to-emerald-700 text-white text-center p-6">
+                <h2 class="text-xl sm:text-2xl font-black">PENGUMUMAN KELULUSAN<br>MADRASAH TSANAWIYAH AL MU'MININ</h2>
+                <p class="text-amber-400 font-semibold mt-1">Tahun Pelajaran 2025/2026</p>
+            </div>
+
+            <div class="p-6 sm:p-8">
+                <div id="view-input-siswa" class="space-y-5">
+                    <div class="max-w-md mx-auto space-y-5">
+                        <div>
+                            <label for="nisn_siswa" class="block text-center font-semibold text-gray-700 mb-2">MASUKKAN NISN SISWA</label>
+                            <input type="number" id="nisn_siswa" placeholder="Ketik 10 digit NISN Anda..." class="w-full text-center p-3 text-lg border-2 border-gray-300 rounded-lg tracking-widest font-mono">
+                        </div>
+                        <button onclick="cekKelulusan()" class="w-full bg-emerald-700 text-white font-bold py-3 rounded-lg shadow uppercase">🔍 CEK KELULUSAN</button>
+                    </div>
+                </div>
+
+                <div id="view-hasil-siswa" class="hidden text-center space-y-6 animate-fade-in">
+                    <div class="p-4 bg-emerald-50 rounded-lg inline-block border">
+                        <p class="text-sm text-gray-500">Nama Peserta Didik</p>
+                        <h3 id="hasil-nama" class="text-2xl font-bold text-gray-800">-</h3>
+                        <p id="hasil-nisn" class="text-sm text-gray-600 font-mono mt-1">-</p>
+                    </div>
+                    <div>
+                        <div id="box-lulus" class="hidden">
+                            <div class="my-2 inline-block text-4xl font-extrabold text-green-600 bg-green-100 px-8 py-3 rounded-full border-2 border-green-500">🎉 LULUS 🎉</div>
+                            <div class="max-w-md mx-auto bg-amber-50 border border-amber-200 text-gray-700 p-4 rounded-lg mt-4 text-sm text-left">
+                                <p class="font-bold text-amber-800 text-base mb-1 text-center">Selamat atas Kelulusanmu! 🎓</p>
+                                "Perjuanganmu selama 3 tahun di madrasah ini telah membuahkan hasil yang membanggakan. Teruslah melangkah, jaga nama baik almamater, tingkatkan ketaqwaan, dan kejarlah cita-citamu setinggi langit di jenjang berikutnya!"
+                            </div>
+                        </div>
+                        <div id="box-tidak-lulus" class="hidden">
+                            <div class="my-2 inline-block text-4xl font-extrabold text-red-600 bg-red-100 px-8 py-3 rounded-full border-2 border-red-500">TIDAK LULUS</div>
+                        </div>
+                    </div>
+                    <div class="pt-4 border-t">
+                        <button onclick="kembaliCek()" class="bg-gray-600 text-white px-5 py-2 rounded text-sm font-semibold">← Kembali</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="modal-login" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg shadow-xl max-w-sm w-full p-6 relative">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 text-center">🔐 Login Admin</h3>
+            <div class="space-y-4">
+                <input type="text" id="admin-user" placeholder="Username" class="w-full p-2 border rounded">
+                <input type="password" id="admin-pass" placeholder="Password" class="w-full p-2 border rounded">
+                <button onclick="loginAdmin()" class="w-full bg-emerald-800 text-white py-2 rounded font-bold">Masuk</button>
+                <button onclick="tutupModalLogin()" class="w-full bg-gray-300 text-gray-700 py-1 rounded text-sm">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let databaseSiswa = {};
+        let configAplikasi = { logo: "https://upload.wikimedia.org/wikipedia/commons/a/a2/Logo_Kementerian_Agama_Republik_Indonesia.png", kementerian: "Kementerian Agama Kabupaten/Kota" };
+        let isAdmin = false;
+
+        function initAplikasi() {
+            if(localStorage.getItem('mts_config')) configAplikasi = JSON.parse(localStorage.getItem('mts_config'));
+            if(localStorage.getItem('mts_database')) databaseSiswa = JSON.parse(localStorage.getItem('mts_database'));
+            renderInterface();
+        }
+
+        function renderInterface() {
+            document.getElementById('header-kementerian').innerText = configAplikasi.kementerian;
+            document.getElementById('input-kementerian').value = configAplikasi.kementerian;
+            const logoImg = document.getElementById('header-logo');
+            if(configAplikasi.logo) { logoImg.src = configAplikasi.logo; logoImg.classList.remove('hidden'); document.getElementById('input-logo').value = configAplikasi.logo; } 
+            else { logoImg.classList.add('hidden'); document.getElementById('input-logo').value = ""; }
+
+            if(isAdmin) {
+                document.getElementById('panel-admin').classList.remove('hidden');
+                document.getElementById('btn-admin-logout').classList.remove('hidden');
+                document.getElementById('btn-admin-zone').classList.add('hidden');
+                renderTabelSiswa();
+            } else {
+                document.getElementById('panel-admin').classList.add('hidden');
+                document.getElementById('btn-admin-logout').classList.add('hidden');
+                document.getElementById('btn-admin-zone').classList.remove('hidden');
+            }
+        }
+
+        function simpanKonfigurasi() {
+            configAplikasi.kementerian = document.getElementById('input-kementerian').value;
+            configAplikasi.logo = document.getElementById('hapus-logo').checked ? "" : document.getElementById('input-logo').value;
+            localStorage.setItem('mts_config', JSON.stringify(configAplikasi));
+            showNotif('sukses', 'Identitas berhasil diperbarui!');
+            renderInterface();
+        }
+
+        function tambahSiswa() {
+            const nisn = document.getElementById('input-nisn').value.trim();
+            const nama = document.getElementById('input-nama').value.trim();
+            const status = document.getElementById('input-status').value;
+            if(!nisn || !nama) return alert('Isi semua data!');
+            databaseSiswa[btoa(nisn)] = { nama: btoa(nama), status: btoa(status) };
+            localStorage.setItem('mts_database', JSON.stringify(databaseSiswa));
+            document.getElementById('input-nisn').value = ''; document.getElementById('input-nama').value = '';
+            showNotif('sukses', 'Siswa disimpan.');
+            renderTabelSiswa();
+        }
+
+        function renderTabelSiswa() {
+            const tbody = document.getElementById('tabel-siswa-body'); tbody.innerHTML = '';
+            const keys = Object.keys(databaseSiswa); document.getElementById('total-siswa').innerText = keys.length;
+            keys.forEach(key => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td class="p-3 border">${atob(key)}</td><td class="p-3 border">${atob(databaseSiswa[key].nama)}</td><td class="p-3 border">${atob(databaseSiswa[key].status)}</td><td class="p-3 border text-center"><button onclick="hapusSiswa('${key}')" class="text-red-600">Hapus</button></td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function hapusSiswa(key) { if(confirm("Hapus data?")) { delete databaseSiswa[key]; localStorage.setItem('mts_database', JSON.stringify(databaseSiswa)); renderTabelSiswa(); } }
+        function bukaModalLogin() { document.getElementById('modal-login').classList.remove('hidden'); }
+        function tutupModalLogin() { document.getElementById('modal-login').classList.add('hidden'); }
+        
+        function loginAdmin() {
+            if(document.getElementById('admin-user').value === 'admin' && document.getElementById('admin-pass').value === 'admin123') {
+                isAdmin = true; tutupModalLogin(); renderInterface();
+            } else { alert('Salah!'); }
+        }
+        function logoutAdmin() { isAdmin = false; renderInterface(); }
+
+        function cekKelulusan() {
+            const waktuBuka = new Date("2026-06-02T06:00:00+08:00");
+            if (new Date() < waktuBuka && !isAdmin) return showNotif('error', 'Belum waktu akses pengumuman (02 Juni, 06:00 WITA)');
+            
+            const inputNisn = document.getElementById('nisn_siswa').value.trim();
+            const res = databaseSiswa[btoa(inputNisn)];
+            if(res) {
+                document.getElementById('hasil-nama').innerText = atob(res.nama);
+                document.getElementById('hasil-nisn').innerText = "NISN: " + inputNisn;
+                if(atob(res.status) === "LULUS") { document.getElementById('box-lulus').classList.remove('hidden'); document.getElementById('box-tidak-lulus').classList.add('hidden'); }
+                else { document.getElementById('box-lulus').classList.add('hidden'); document.getElementById('box-tidak-lulus').classList.remove('hidden'); }
+                document.getElementById('view-input-siswa').classList.add('hidden');
+                document.getElementById('view-hasil-siswa').classList.remove('hidden');
+            } else { showNotif('error', 'NISN tidak ditemukan!'); }
+        }
+
+        function kembaliCek() { document.getElementById('view-input-siswa').classList.remove('hidden'); document.getElementById('view-hasil-siswa').classList.add('hidden'); }
+        function showNotif(j, p) { const b = j==='error'?document.getElementById('notif-error'):document.getElementById('notif-sukses'); b.innerText=p; b.classList.remove('hidden'); setTimeout(()=>b.classList.add('hidden'), 4000); }
+    </script>
+</body>
+</html>
